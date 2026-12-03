@@ -1,4 +1,3 @@
-<<<<<<< Updated upstream
 # Library Management System
 
 A console-based library management system written in Python. It manages books,
