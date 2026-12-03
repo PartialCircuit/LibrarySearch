@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 # Library Management System
 
 A console-based library management system written in Python. It manages books,
@@ -72,3 +73,51 @@ the **admin**.
 
 Book reservations and activity reports. The `Book` model already includes a
 `reserved_by` field for reservations.
+=======
+# Library Management System (`LibrarySearch`)
+
+A modular Python CLI application for managing library books, members, borrowing/returning workflows, reservations, deadlines, late fees, and activity reports with JSON persistence.
+
+## Features
+
+- **Book Management (CRUD & Search):** Add, update, remove, list, view available books, and search by title, author, or category.
+- **User Accounts & Roles:** Role-based access (`admin`, `librarian`, `member`) with SHA-256 password hashing. The first registered account automatically becomes `admin`.
+- **Borrowing & Returning:** Check out available books to registered members, track active loans and full borrowing history, and return books back into stock.
+- **Deadlines & Late Fees:** Automatic 14-day due date calculation (`fees.py`) and `$2.00/day` overdue fee calculation upon return, plus an interactive fee calculator.
+- **Book Reservations:** Reserve books for members, enforce reservation holds at checkout, and cancel reservations.
+- **Activity Reports:** View library-wide inventory, user counts, active/overdue loan breakdowns, collected/accrued fees, category counts, and top borrowed books.
+
+## Project Structure
+
+- `LibrarySearch.pyw` / `Start_LibrarySearch.bat` — Double-click GUI launchers for Windows (no terminal required).
+- `gui.py` & `ui/` — Tkinter desktop GUI (`LibraryApp` with teal, yellow, and white theme).
+- `main.py` — Main CLI entry point with role-based menus.
+- `models.py` — `Book` data model (`to_dict` / `from_dict`).
+- `books.py` — `BookManager` for book CRUD, availability, reservations lookup, and search.
+- `accounts.py` — `AccountManager` for user registration, role checks, and login.
+- `loans.py` — `LoanManager` for checkout, return, overdue tracking, and reservations.
+- `fees.py` — Due date generation and late fee calculation.
+- `reports.py` — Structured library activity reports.
+- `storage.py` — JSON load/save helpers.
+- `data/` — JSON data files (`books.json`, `users.json`, `loans.json`).
+
+## Getting Started
+
+Double-click **`LibrarySearch.pyw`** (or **`Start_LibrarySearch.bat`**) in File Explorer to launch the GUI without opening a terminal, or run from a command prompt:
+
+```bash
+python gui.py
+```
+
+Or run the CLI version:
+
+```bash
+python main.py
+```
+
+Run the automated unit tests:
+
+```bash
+python -m unittest discover -s . -p "test_*.py" -v
+```
+>>>>>>> Stashed changes

@@ -2,6 +2,7 @@ from books import BookManager
 from fees import generate_due_date, calculate_late_fee
 from accounts import AccountManager
 from loans import LoanManager
+from reports import generate_activity_report, format_activity_report
 
 books = BookManager()
 accounts = AccountManager()
@@ -29,6 +30,8 @@ def print_books(book_list):
     print("\n--- Books ---")
     for b in book_list:
         status = "Available" if b.available else "Borrowed"
+        if b.reserved_by:
+            status += f" (Reserved by {b.reserved_by})"
         print(f"[{b.book_id}] {b.title} by {b.author} ({b.category}) - {status}")
 
 
@@ -73,6 +76,9 @@ def add_book(user):
 
 def update_book(user):
     book_id = ask("Enter Book ID to update: ")
+    if not books.get_book(book_id):
+        print("Book ID not found.")
+        return
     print("Leave blank to keep current value.")
     if books.update_book(book_id, ask("New Title: "), ask("New Author: "), ask("New Category: ")):
         print("Book updated successfully.")
@@ -126,6 +132,56 @@ def fee_calculator(user):
     print(f"Late Return Fee: ${calculate_late_fee(due, return_date or None):.2f}")
 
 
+def my_reservations(user):
+    print_books(books.get_reserved_books(user["user_id"]))
+
+
+def reserve_book(user):
+    print_books(books.get_all_books())
+    book_id = ask("Book ID to reserve: ")
+    if user["role"] == "member":
+        member_id = user["user_id"]
+    else:
+        for m in accounts.get_members():
+            print(f"  {m['user_id']}  {m['name']}")
+        member_id = ask("Member ID: ")
+    book = loans.reserve_book(book_id, member_id)
+    print(f"Reserved [{book.book_id}] {book.title} for {book.reserved_by}.")
+
+
+def cancel_reservation(user):
+    if user["role"] == "member":
+        reserved = books.get_reserved_books(user["user_id"])
+        print_books(reserved)
+        if not reserved:
+            return
+        book_id = ask("Book ID to cancel reservation: ")
+        loans.cancel_reservation(book_id, user["user_id"])
+    else:
+        reserved = books.get_reserved_books()
+        print_books(reserved)
+        if not reserved:
+            return
+        book_id = ask("Book ID to cancel reservation: ")
+        loans.cancel_reservation(book_id)
+    print("Reservation cancelled.")
+
+
+def overdue_loans(user):
+    overdue = loans.overdue_loans()
+    if not overdue:
+        print("No overdue loans.")
+        return
+    for item in overdue:
+        print(f"  {loans.describe(item)} | {item['days_overdue']} day(s) overdue (${item['accrued_fee']:.2f})")
+
+
+def activity_report(user):
+    report = generate_activity_report(books, accounts, loans)
+    text = format_activity_report(report, loans)
+    print("\n" + text)
+
+
 def create_account(user):
     role = ask("Role (admin / librarian / member): ").strip().lower()
     new = accounts.register(ask("Full name: "), ask("Username: "), ask("Password: "), role, by=user)
@@ -134,7 +190,41 @@ def create_account(user):
 
 def list_users(user):
     for u in accounts.get_all_users():
-        print(f"  {u['user_id']}  {u['name']} ({u['role']})")
+        print(f"  {u['user_id']}  {u['name']} (@{u['username']}, {u['role']})")
+
+
+def update_user_account(user):
+    list_users(user)
+    target_id = ask("Enter User ID to update: ").strip().upper()
+    existing = accounts.get_user(target_id)
+    if not existing:
+        print("User ID not found.")
+        return
+    print("Leave blank to keep current value.")
+    new_name = ask(f"New Name ({existing['name']}): ").strip() or None
+    new_username = ask(f"New Username ({existing['username']}): ").strip() or None
+    new_role = ask(f"New Role ({existing['role']}): ").strip().lower() or None
+    new_password = ask("New Password (leave blank to keep current): ")
+    updated = accounts.update_user(
+        target_id,
+        name=new_name,
+        username=new_username,
+        role=new_role,
+        password=new_password or None,
+        by=user,
+    )
+    print(f"Updated {updated['user_id']} ({updated['username']}, {updated['role']}).")
+
+
+def delete_user_account(user):
+    list_users(user)
+    target_id = ask("Enter User ID to delete: ").strip().upper()
+    if loans.active_loans(target_id):
+        raise ValueError("Cannot delete a user who has active borrowed books.")
+    deleted = accounts.delete_user(target_id, by=user)
+    for b in books.get_reserved_books(deleted["user_id"]):
+        loans.cancel_reservation(b.book_id)
+    print(f"Deleted account {deleted['user_id']} ({deleted['username']}).")
 
 
 # (menu text, roles allowed, function)
@@ -144,6 +234,9 @@ MENU = [
     ("Search Books", EVERYONE, search),
     ("My Borrowed Books", {"member"}, my_loans),
     ("My Borrowing History", {"member"}, my_history),
+    ("My Reservations", {"member"}, my_reservations),
+    ("Reserve Book", EVERYONE, reserve_book),
+    ("Cancel Reservation", EVERYONE, cancel_reservation),
     ("Add Book", STAFF, add_book),
     ("Update Book", STAFF, update_book),
     ("Remove Book", STAFF, remove_book),
@@ -151,10 +244,14 @@ MENU = [
     ("Check Out Book", STAFF, checkout),
     ("Return Book", STAFF, return_book),
     ("View Active Loans", STAFF, active_loans),
+    ("View Overdue Loans", STAFF, overdue_loans),
     ("View All Borrowing Records", STAFF, all_records),
     ("Calculate Deadline & Late Fee", STAFF, fee_calculator),
+    ("View Library Activity Report", STAFF, activity_report),
     ("Create Account (any role)", {"admin"}, create_account),
     ("List All Users", {"admin"}, list_users),
+    ("Update User / Reset Password", {"admin"}, update_user_account),
+    ("Delete User Account", {"admin"}, delete_user_account),
 ]
 
 
@@ -199,7 +296,7 @@ def main():
 
     while True:
         print("\n=== Library Management System ===")
-        print("1. Login\n2. Register as member\n0. Exit")
+        print("1. Login\n0. Exit")
         choice = input("Choose an option: ").strip()
         if choice == "0":
             print("Exiting...")
@@ -210,8 +307,8 @@ def main():
                 user_menu(user)
             else:
                 print("Wrong username or password.")
-        elif choice == "2":
-            self_register()
+        else:
+            print("Invalid option. Please try again.")
 
 
 if __name__ == "__main__":
