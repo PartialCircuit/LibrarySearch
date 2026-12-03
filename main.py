@@ -296,7 +296,7 @@ def main():
 
     while True:
         print("\n=== Library Management System ===")
-        print("1. Login\n2. Register as member\n0. Exit")
+        print("1. Login\n0. Exit")
         choice = input("Choose an option: ").strip()
         if choice == "0":
             print("Exiting...")
@@ -307,8 +307,6 @@ def main():
                 user_menu(user)
             else:
                 print("Wrong username or password.")
-        elif choice == "2":
-            self_register()
         else:
             print("Invalid option. Please try again.")
 

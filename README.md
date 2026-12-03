@@ -89,6 +89,7 @@ A modular Python CLI application for managing library books, members, borrowing/
 
 ## Project Structure
 
+- `LibrarySearch.pyw` / `Start_LibrarySearch.bat` — Double-click GUI launchers for Windows (no terminal required).
 - `gui.py` & `ui/` — Tkinter desktop GUI (`LibraryApp` with teal, yellow, and white theme).
 - `main.py` — Main CLI entry point with role-based menus.
 - `models.py` — `Book` data model (`to_dict` / `from_dict`).
@@ -102,7 +103,7 @@ A modular Python CLI application for managing library books, members, borrowing/
 
 ## Getting Started
 
-Run the desktop GUI (recommended):
+Double-click **`LibrarySearch.pyw`** (or **`Start_LibrarySearch.bat`**) in File Explorer to launch the GUI without opening a terminal, or run from a command prompt:
 
 ```bash
 python gui.py

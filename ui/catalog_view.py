@@ -224,7 +224,7 @@ class CatalogView(ttk.Frame):
         self.reserve_btn.pack(side="left", padx=(0, 8))
         if self.app.current_user is None:
             self.table_hint.configure(
-                text="Browse & search our collection as a Visitor. Sign in or register to reserve or borrow books."
+                text="Browse & search our collection as a Visitor. Sign in with a member account to reserve or borrow books."
             )
             return
 
@@ -344,7 +344,7 @@ class CatalogView(ttk.Frame):
         if not user:
             if messagebox.askyesno(
                 "Sign In Required",
-                "Please sign in or register as a member to reserve books.\n\nOpen Sign In / Register now?",
+                "Please sign in with a member account to reserve books.\n\nOpen Sign In screen now?",
             ):
                 self.app.show_auth()
             return

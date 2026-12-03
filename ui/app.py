@@ -67,7 +67,7 @@ class LibraryApp(tk.Tk):
 
         self.auth_action_btn = RoundedButton(
             topbar,
-            text="Sign In / Register",
+            text="Sign In",
             style="Accent.TButton",
             canvas_bg=PALETTE["white"],
             height=32,
@@ -145,13 +145,13 @@ class LibraryApp(tk.Tk):
         self.shell_frame.pack(fill="both", expand=True)
 
         self.user_badge.set_text("Visitor (Read-Only)", bg_color=PALETTE["yellow_soft"], fg_color=PALETTE["yellow_text"])
-        self.auth_action_btn.configure(text="Sign In / Register", style="Accent.TButton", command=self.show_auth)
+        self.auth_action_btn.configure(text="Sign In", style="Accent.TButton", command=self.show_auth)
         self._build_sidebar_menu()
         self.show_view("catalog")
         if not self.accounts.get_all_users():
-            self.set_status("Browsing as Visitor. No accounts yet — click Sign In / Register to create the first Admin.", "info")
+            self.set_status("Browsing as Visitor. No accounts yet — click Sign In to set up the first Admin.", "info")
         else:
-            self.set_status("Browsing as Visitor. Sign in or register to borrow or reserve books.", "info")
+            self.set_status("Browsing as Visitor. Sign in to borrow or reserve books.", "info")
 
     def show_auth(self):
         self.shell_frame.pack_forget()
@@ -197,7 +197,7 @@ class LibraryApp(tk.Tk):
 
             btn_auth = RoundedButton(
                 self.nav_buttons_frame,
-                text="Sign In / Register",
+                text="Sign In",
                 style="Sidebar.TButton",
                 canvas_bg=PALETTE["teal_dark"],
                 height=38,
