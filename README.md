@@ -87,8 +87,6 @@ A modular Python CLI application for managing library books, members, borrowing/
 - **Activity Reports:** View library-wide inventory, user counts, active/overdue loan breakdowns, collected/accrued fees, category counts, and top borrowed books.
 
 ## Project Structure
-
-- `LibrarySearch.pyw` / `Start_LibrarySearch.bat` — Double-click GUI launchers for Windows (no terminal required).
 - `gui.py` & `ui/` — Tkinter desktop GUI (`LibraryApp` with teal, yellow, and white theme).
 - `main.py` — Main CLI entry point with role-based menus.
 - `models.py` — `Book` data model (`to_dict` / `from_dict`).
