@@ -119,4 +119,3 @@ Run the automated unit tests:
 ```bash
 python -m unittest discover -s . -p "test_*.py" -v
 ```
->>>>>>> Stashed changes
