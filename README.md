@@ -43,7 +43,7 @@ the **admin**.
 | Calculate deadline and late fee | | yes | yes |
 | Create staff accounts, list users | | | yes |
 
-- Anyone can register themselves, but only as a member.
+- Only Admins and Librarians can register members.
 - Only an admin can create librarian or admin accounts.
 - Passwords are stored as SHA-256 hashes.
 
