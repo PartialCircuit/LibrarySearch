@@ -89,6 +89,7 @@ A modular Python CLI application for managing library books, members, borrowing/
 
 ## Project Structure
 
+- `gui.py` & `ui/` — Tkinter desktop GUI (`LibraryApp` with teal, yellow, and white theme).
 - `main.py` — Main CLI entry point with role-based menus.
 - `models.py` — `Book` data model (`to_dict` / `from_dict`).
 - `books.py` — `BookManager` for book CRUD, availability, reservations lookup, and search.
@@ -101,7 +102,13 @@ A modular Python CLI application for managing library books, members, borrowing/
 
 ## Getting Started
 
-Run the application with Python 3:
+Run the desktop GUI (recommended):
+
+```bash
+python gui.py
+```
+
+Or run the CLI version:
 
 ```bash
 python main.py
