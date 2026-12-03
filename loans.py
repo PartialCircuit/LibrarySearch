@@ -35,8 +35,11 @@ class LoanManager:
             raise ValueError("Book ID not found.")
         if not book.available:
             raise ValueError("This book is already checked out.")
+        if book.reserved_by and book.reserved_by != member["user_id"]:
+            raise ValueError(f"This book is reserved by member {book.reserved_by}.")
 
         book.available = False                      # remove from stock
+        book.reserved_by = None                     # fulfill reservation if held
         self.books._save_all(books)
 
         loans = self.get_all_loans()
@@ -71,6 +74,60 @@ class LoanManager:
                 b.available = True
         self.books._save_all(books)
         return loan
+
+    def reserve_book(self, book_id, member_id):
+        """Reserve a book for a member so only they can check it out."""
+        member = self.accounts.get_user(member_id.strip().upper())
+        if member is None or member["role"] != "member":
+            raise ValueError("Member not found.")
+
+        books = self.books.get_all_books()
+        book = next((b for b in books if b.book_id.lower() == book_id.strip().lower()), None)
+        if book is None:
+            raise ValueError("Book ID not found.")
+        if any(l["book_id"] == book.book_id and l["member_id"] == member["user_id"]
+               for l in self.active_loans()):
+            raise ValueError("Member already has this book checked out.")
+        if book.reserved_by == member["user_id"]:
+            raise ValueError("This book is already reserved by this member.")
+        if book.reserved_by is not None:
+            raise ValueError(f"This book is already reserved by {book.reserved_by}.")
+
+        book.reserved_by = member["user_id"]
+        self.books._save_all(books)
+        return book
+
+    def cancel_reservation(self, book_id, member_id=None):
+        """Cancel an active book reservation. If member_id is provided, verifies ownership."""
+        books = self.books.get_all_books()
+        book = next((b for b in books if b.book_id.lower() == book_id.strip().lower()), None)
+        if book is None:
+            raise ValueError("Book ID not found.")
+        if book.reserved_by is None:
+            raise ValueError("This book is not currently reserved.")
+        if member_id is not None and book.reserved_by != member_id.strip().upper():
+            raise ValueError("You can only cancel your own reservation.")
+
+        previous_holder = book.reserved_by
+        book.reserved_by = None
+        self.books._save_all(books)
+        return previous_holder
+
+    def overdue_loans(self, as_of_date=None):
+        """Return active loans past their due date with days_overdue and accrued_fee."""
+        ref_dt = (datetime.strptime(as_of_date, "%Y-%m-%d").date()
+                  if as_of_date else datetime.now().date())
+        overdue = []
+        for loan in self.active_loans():
+            due_dt = datetime.strptime(loan["due_on"], "%Y-%m-%d").date()
+            days_overdue = (ref_dt - due_dt).days
+            if days_overdue > 0:
+                overdue.append({
+                    **loan,
+                    "days_overdue": days_overdue,
+                    "accrued_fee": calculate_late_fee(loan["due_on"], as_of_date),
+                })
+        return overdue
 
     def describe(self, loan):
         member = self.accounts.get_user(loan["member_id"])

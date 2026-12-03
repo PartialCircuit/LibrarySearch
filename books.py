@@ -53,5 +53,19 @@ class BookManager:
         q = query.strip().lower()
         return [b for b in self.get_all_books() if q in getattr(b, field).lower()]
 
+    def get_book(self, book_id):
+        target = book_id.strip().lower()
+        for book in self.get_all_books():
+            if book.book_id.lower() == target:
+                return book
+        return None
+
     def get_available_books(self):
         return [b for b in self.get_all_books() if b.available]
+
+    def get_reserved_books(self, member_id=None):
+        books = [b for b in self.get_all_books() if b.reserved_by is not None]
+        if member_id is not None:
+            target = member_id.strip().upper()
+            books = [b for b in books if b.reserved_by == target]
+        return books
