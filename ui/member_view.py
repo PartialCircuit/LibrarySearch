@@ -1,8 +1,9 @@
 """Member self-service view for borrowed books, history, and reservations."""
 from datetime import datetime
+import tkinter as tk
 from tkinter import ttk, messagebox
 
-from ui.theme import PALETTE, make_card, make_treeview
+from ui.theme import FONT_BOLD, PALETTE, RoundedButton, make_card, make_treeview
 
 
 class MemberView(ttk.Frame):
@@ -11,6 +12,7 @@ class MemberView(ttk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent)
         self.app = app
+        self.filter_var = tk.StringVar(value="all")
         self._build()
 
     def _build(self):
@@ -21,21 +23,21 @@ class MemberView(ttk.Frame):
         loans_outer.pack(fill="both", expand=True, pady=(0, 12))
 
         filter_row = ttk.Frame(loans_card, style="Card.TFrame")
-        filter_row.configure(borderwidth=0)
         filter_row.pack(fill="x", pady=(0, 8))
 
-        self.loan_filter = ttk.Button(
-            filter_row, text="Showing: All History (click to toggle Active Only)", style="Secondary.TButton",
-            command=self._toggle_loan_filter,
-        )
-        self.active_only = False
-        self.loan_filter.pack(side="left")
+        ttk.Label(filter_row, text="Show Records:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 10))
+        ttk.Radiobutton(
+            filter_row, text="All History", variable=self.filter_var, value="all", command=self.refresh
+        ).pack(side="left", padx=(0, 14))
+        ttk.Radiobutton(
+            filter_row, text="Active Loans Only", variable=self.filter_var, value="active", command=self.refresh
+        ).pack(side="left")
 
         loans_container, self.loans_tree = make_treeview(
             loans_card,
             columns=("loan_id", "book_id", "title", "borrowed_on", "due_on", "returned_on", "fee"),
-            headings=("Loan ID", "Book ID", "Book Title", "Borrowed", "Due Date", "Returned", "Fee"),
-            widths=(80, 80, 230, 100, 100, 100, 80),
+            headings=("Loan ID", "Book ID", "Book Title", "Borrowed", "Due Date", "Status / Returned", "Late Fee"),
+            widths=(80, 80, 230, 100, 100, 120, 80),
             height=8,
         )
         loans_container.pack(fill="both", expand=True)
@@ -44,31 +46,28 @@ class MemberView(ttk.Frame):
         res_outer, res_card = make_card(self, title="My Reserved Books", accent_color=PALETTE["yellow"])
         res_outer.pack(fill="both", expand=True)
 
+        ttk.Label(
+            res_card,
+            text="Reserved books are held for you once returned. Select a row to cancel.",
+            style="CardMuted.TLabel",
+        ).pack(anchor="w", pady=(0, 8))
+
         res_container, self.res_tree = make_treeview(
             res_card,
             columns=("book_id", "title", "author", "category", "availability"),
             headings=("Book ID", "Title", "Author", "Category", "Stock Status"),
-            widths=(90, 240, 170, 140, 130),
+            widths=(90, 240, 170, 140, 140),
             height=5,
         )
         res_container.pack(fill="both", expand=True, pady=(0, 10))
 
-        ttk.Button(
+        RoundedButton(
             res_card,
             text="Cancel Selected Reservation",
             style="Secondary.TButton",
+            canvas_bg=PALETTE["white"],
             command=self._cancel_reservation,
         ).pack(anchor="w")
-
-    def _toggle_loan_filter(self):
-        self.active_only = not self.active_only
-        label = (
-            "Showing: Active Loans Only (click to show All History)"
-            if self.active_only
-            else "Showing: All History (click to toggle Active Only)"
-        )
-        self.loan_filter.configure(text=label)
-        self.refresh()
 
     def refresh(self):
         user = self.app.current_user
@@ -78,7 +77,7 @@ class MemberView(ttk.Frame):
         book_titles = {b.book_id: b.title for b in self.app.books.get_all_books()}
         loans = (
             self.app.loans.active_loans(user["user_id"])
-            if self.active_only
+            if self.filter_var.get() == "active"
             else self.app.loans.history(user["user_id"])
         )
 

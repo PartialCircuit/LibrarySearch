@@ -4,7 +4,7 @@ from tkinter import ttk, filedialog, messagebox
 
 from fees import calculate_late_fee, generate_due_date
 from reports import export_activity_report, format_activity_report, generate_activity_report
-from ui.theme import FONT_BOLD, FONT_KPI, FONT_SMALL, PALETTE, make_card, make_treeview
+from ui.theme import FONT_BOLD, FONT_KPI, FONT_SMALL, PALETTE, RoundedButton, make_card, make_treeview
 
 
 class ReportsView(ttk.Frame):
@@ -15,7 +15,7 @@ class ReportsView(ttk.Frame):
         self.app = app
         self.borrow_date_var = tk.StringVar()
         self.return_date_var = tk.StringVar()
-        self.calc_result_var = tk.StringVar(value="Enter dates (YYYY-MM-DD) or leave blank for today.")
+        self.calc_result_var = tk.StringVar(value="Enter dates in YYYY-MM-DD format (or leave blank to use today).")
         self._latest_report_text = ""
         self._build()
 
@@ -23,8 +23,12 @@ class ReportsView(ttk.Frame):
         top = ttk.Frame(self)
         top.pack(fill="x", pady=(0, 10))
         ttk.Label(top, text="Activity Reports & Fee Calculator", style="Header.TLabel").pack(side="left")
-        ttk.Button(top, text="Export Report (.txt)", style="Accent.TButton", command=self._export).pack(side="right")
-        ttk.Button(top, text="Refresh", style="Secondary.TButton", command=self.refresh).pack(side="right", padx=(0, 8))
+        RoundedButton(
+            top, text="Export Report (.txt)", style="Accent.TButton", canvas_bg=PALETTE["bg"], command=self._export
+        ).pack(side="right")
+        RoundedButton(
+            top, text="Refresh Data", style="Secondary.TButton", canvas_bg=PALETTE["bg"], command=self.refresh
+        ).pack(side="right", padx=(0, 8))
 
         # KPI Cards Row
         kpi_row = ttk.Frame(self)
@@ -67,8 +71,8 @@ class ReportsView(ttk.Frame):
         pop_box, self.pop_tree = make_treeview(
             pop_card,
             columns=("book_id", "title", "count"),
-            headings=("Book ID", "Title", "Loans"),
-            widths=(80, 220, 70),
+            headings=("Book ID", "Title", "Total Loans"),
+            widths=(80, 220, 80),
             height=6,
         )
         pop_box.pack(fill="both", expand=True)
@@ -78,23 +82,26 @@ class ReportsView(ttk.Frame):
         mid.grid_rowconfigure(0, weight=1)
 
         # Bottom Fee Calculator Card
-        calc_outer, calc_card = make_card(self, title="Deadline & Late Fee Calculator (14-Day Loan, $2.00/day)", accent_color=PALETTE["teal_dark"])
+        calc_outer, calc_card = make_card(
+            self, title="Deadline & Late Fee Calculator (14-Day Loan, $2.00/day)", accent_color=PALETTE["teal_dark"]
+        )
         calc_outer.pack(fill="x")
 
         row = ttk.Frame(calc_card, style="Card.TFrame")
-        row.configure(borderwidth=0)
         row.pack(fill="x")
 
-        ttk.Label(row, text="Borrow Date:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
+        ttk.Label(row, text="Borrow Date (YYYY-MM-DD):", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
         ttk.Entry(row, textvariable=self.borrow_date_var, width=14).pack(side="left", padx=(0, 14))
 
-        ttk.Label(row, text="Return Date:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
+        ttk.Label(row, text="Return Date (YYYY-MM-DD):", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
         ttk.Entry(row, textvariable=self.return_date_var, width=14).pack(side="left", padx=(0, 14))
 
-        ttk.Button(row, text="Calculate", style="Primary.TButton", command=self._calculate_fee).pack(side="left")
+        RoundedButton(
+            row, text="Calculate Fee", style="Primary.TButton", canvas_bg=PALETTE["white"], command=self._calculate_fee
+        ).pack(side="left")
 
         ttk.Label(
-            calc_card, textvariable=self.calc_result_var, style="Card.TLabel", font=FONT_SMALL
+            calc_card, textvariable=self.calc_result_var, style="CardMuted.TLabel", font=FONT_SMALL
         ).pack(anchor="w", pady=(8, 0))
 
     def refresh(self):
@@ -129,8 +136,11 @@ class ReportsView(ttk.Frame):
 
         for row in self.pop_tree.get_children():
             self.pop_tree.delete(row)
-        for idx, (book_id, title, count) in enumerate(report["top_books"]):
-            self.pop_tree.insert("", "end", values=(book_id, title, count), tags=("even" if idx % 2 == 0 else "odd",))
+        if report["top_books"]:
+            for idx, (book_id, title, count) in enumerate(report["top_books"]):
+                self.pop_tree.insert("", "end", values=(book_id, title, count), tags=("even" if idx % 2 == 0 else "odd",))
+        else:
+            self.pop_tree.insert("", "end", values=("-", "No borrowing history yet", 0), tags=("even",))
 
     def _calculate_fee(self):
         b_str = self.borrow_date_var.get().strip() or None
@@ -148,7 +158,7 @@ class ReportsView(ttk.Frame):
         filepath = filedialog.asksaveasfilename(
             title="Export Library Activity Report",
             defaultextension=".txt",
-            initialfile=f"library_report.txt",
+            initialfile="library_report.txt",
             filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
         )
         if not filepath:

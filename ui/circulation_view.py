@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 from fees import generate_due_date
-from ui.theme import FONT_BOLD, PALETTE, make_card, make_treeview
+from ui.theme import FONT_BOLD, PALETTE, RoundedButton, make_card, make_treeview
 
 
 class CirculationView(ttk.Frame):
@@ -28,24 +28,24 @@ class CirculationView(ttk.Frame):
         checkout_outer.pack(fill="x", pady=(0, 12))
 
         form = ttk.Frame(checkout_card, style="Card.TFrame")
-        form.configure(borderwidth=0)
         form.pack(fill="x")
 
         ttk.Label(form, text="Available Book:", style="Card.TLabel", font=FONT_BOLD).grid(
             row=0, column=0, sticky="w", padx=(0, 8), pady=4
         )
-        self.book_combo = ttk.Combobox(form, state="readonly", width=42)
+        self.book_combo = ttk.Combobox(form, state="readonly", width=40)
         self.book_combo.grid(row=0, column=1, sticky="ew", padx=(0, 16), pady=4)
 
         ttk.Label(form, text="Member:", style="Card.TLabel", font=FONT_BOLD).grid(
             row=0, column=2, sticky="w", padx=(0, 8), pady=4
         )
-        self.member_combo = ttk.Combobox(form, state="readonly", width=30)
+        self.member_combo = ttk.Combobox(form, state="readonly", width=28)
         self.member_combo.grid(row=0, column=3, sticky="ew", padx=(0, 12), pady=4)
 
-        ttk.Button(form, text="Check Out", style="Primary.TButton", command=self._checkout).grid(
-            row=0, column=4, sticky="e", pady=4
-        )
+        RoundedButton(
+            form, text="Check Out", style="Primary.TButton", canvas_bg=PALETTE["white"], command=self._checkout
+        ).grid(row=0, column=4, sticky="e", pady=4)
+
         form.grid_columnconfigure(1, weight=1)
         form.grid_columnconfigure(3, weight=1)
 
@@ -61,22 +61,32 @@ class CirculationView(ttk.Frame):
         loans_outer.pack(fill="both", expand=True)
 
         top_controls = ttk.Frame(loans_card, style="Card.TFrame")
-        top_controls.configure(borderwidth=0)
         top_controls.pack(fill="x", pady=(0, 8))
 
+        ttk.Label(top_controls, text="Show View:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 10))
         for value, text in [("active", "Active Loans"), ("overdue", "Overdue Only"), ("all", "All History")]:
             ttk.Radiobutton(
                 top_controls, text=text, variable=self.filter_var, value=value, command=self.refresh
             ).pack(side="left", padx=(0, 14))
 
-        ttk.Button(
-            top_controls, text="Return Selected Book", style="Accent.TButton", command=self._return_selected
+        RoundedButton(
+            top_controls,
+            text="Return Selected Book",
+            style="Accent.TButton",
+            canvas_bg=PALETTE["white"],
+            command=self._return_selected,
         ).pack(side="right")
+
+        ttk.Label(
+            loans_card,
+            text="Select an active loan below and click 'Return Selected Book' to check it back in.",
+            style="CardMuted.TLabel",
+        ).pack(anchor="w", pady=(0, 6))
 
         container, self.tree = make_treeview(
             loans_card,
             columns=("loan_id", "book", "member", "borrowed_on", "due_on", "returned_on", "fee"),
-            headings=("Loan ID", "Book", "Member", "Borrowed", "Due Date", "Returned / Status", "Fee"),
+            headings=("Loan ID", "Book", "Member", "Borrowed", "Due Date", "Returned / Status", "Late Fee"),
             widths=(80, 220, 160, 95, 95, 130, 80),
             height=11,
         )
@@ -97,7 +107,7 @@ class CirculationView(ttk.Frame):
         if book_labels:
             self.book_combo.current(0)
         else:
-            self.book_combo.set("")
+            self.book_combo.set("No available books in stock")
 
         members = self.app.accounts.get_members()
         self.member_map = {f"{m['user_id']} — {m['name']} (@{m['username']})": m["user_id"] for m in members}
@@ -106,7 +116,7 @@ class CirculationView(ttk.Frame):
         if member_labels:
             self.member_combo.current(0)
         else:
-            self.member_combo.set("")
+            self.member_combo.set("No registered members")
 
         # Populate loans tree
         for row in self.tree.get_children():

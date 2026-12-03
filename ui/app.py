@@ -10,7 +10,7 @@ from ui.catalog_view import CatalogView
 from ui.circulation_view import CirculationView
 from ui.member_view import MemberView
 from ui.reports_view import ReportsView
-from ui.theme import FONT_BOLD, FONT_SMALL, PALETTE, apply_theme
+from ui.theme import FONT_BOLD, FONT_SMALL, PALETTE, RoundedBadge, RoundedButton, apply_theme
 from ui.users_view import UsersView
 
 
@@ -20,8 +20,8 @@ class LibraryApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Library Management System")
-        self.geometry("1120x700")
-        self.minsize(920, 600)
+        self.geometry("1140x720")
+        self.minsize(940, 620)
 
         apply_theme(self)
 
@@ -41,7 +41,7 @@ class LibraryApp(tk.Tk):
 
     def _build_shell(self):
         # Top white header bar with teal bottom border
-        topbar = tk.Frame(self.shell_frame, bg=PALETTE["white"], height=56)
+        topbar = tk.Frame(self.shell_frame, bg=PALETTE["white"], height=58)
         topbar.pack(fill="x", side="top")
         topbar.pack_propagate(False)
         tk.Frame(self.shell_frame, bg=PALETTE["border"], height=1).pack(fill="x", side="top")
@@ -52,50 +52,57 @@ class LibraryApp(tk.Tk):
             bg=PALETTE["white"],
             fg=PALETTE["teal_dark"],
             font=("Segoe UI", 15, "bold"),
-        ).pack(side="left", padx=18)
+        ).pack(side="left", padx=(18, 8))
 
-        tk.Label(
+        RoundedBadge(
             topbar,
             text="Management Suite",
-            bg=PALETTE["yellow"],
-            fg=PALETTE["teal_dark"],
+            bg_color=PALETTE["yellow"],
+            fg_color=PALETTE["teal_dark"],
+            canvas_bg=PALETTE["white"],
             font=FONT_SMALL,
-            padx=8,
-            pady=2,
+            height=24,
+            radius=11,
         ).pack(side="left")
 
-        ttk.Button(topbar, text="Logout", style="Secondary.TButton", command=self.logout).pack(
-            side="right", padx=16, pady=10
-        )
-
-        self.user_badge = tk.Label(
+        RoundedButton(
             topbar,
-            text="",
-            bg=PALETTE["teal_soft"],
-            fg=PALETTE["teal_dark"],
+            text="Logout",
+            style="Secondary.TButton",
+            canvas_bg=PALETTE["white"],
+            height=32,
+            command=self.logout,
+        ).pack(side="right", padx=16, pady=12)
+
+        self.user_badge = RoundedBadge(
+            topbar,
+            text="Signed In",
+            bg_color=PALETTE["teal_soft"],
+            fg_color=PALETTE["teal_dark"],
+            canvas_bg=PALETTE["white"],
             font=FONT_BOLD,
-            padx=12,
-            pady=5,
+            height=30,
+            radius=12,
         )
-        self.user_badge.pack(side="right", pady=10)
+        self.user_badge.pack(side="right", pady=12)
 
         # Body: Deep Teal Sidebar + Content Area
         body = ttk.Frame(self.shell_frame)
         body.pack(fill="both", expand=True)
 
-        self.sidebar = ttk.Frame(body, style="Sidebar.TFrame", width=220)
+        self.sidebar = ttk.Frame(body, style="Sidebar.TFrame", width=230)
         self.sidebar.pack(fill="y", side="left")
         self.sidebar.pack_propagate(False)
 
         tk.Label(
             self.sidebar,
-            text="NAVIGATION",
+            text="NAVIGATION MENU",
             bg=PALETTE["teal_dark"],
             fg=PALETTE["yellow"],
             font=FONT_SMALL,
             anchor="w",
-            padx=16,
-            pady=12,
+            padx=18,
+            pady=14,
         ).pack(fill="x")
 
         self.nav_buttons_frame = ttk.Frame(self.sidebar, style="Sidebar.TFrame")
@@ -118,7 +125,7 @@ class LibraryApp(tk.Tk):
         # Bottom status bar
         self.status_bar = tk.Label(
             self.shell_frame,
-            text="Ready.",
+            text="Status: Ready.",
             bg=PALETTE["teal_dark"],
             fg=PALETTE["white"],
             font=FONT_SMALL,
@@ -141,7 +148,7 @@ class LibraryApp(tk.Tk):
         self.auth_view.pack_forget()
         self.shell_frame.pack(fill="both", expand=True)
 
-        self.user_badge.configure(text=f"{user['name']}  ({user['role'].upper()})")
+        self.user_badge.set_text(f"User: {user['name']} ({user['role'].upper()})")
         self._build_sidebar_menu()
         self.show_view("catalog")
         self.set_status(f"Signed in as {user['name']} ({user['role']}).", "info")
@@ -167,13 +174,16 @@ class LibraryApp(tk.Tk):
             ])
 
         for key, label, _roles in items:
-            btn = ttk.Button(
+            btn = RoundedButton(
                 self.nav_buttons_frame,
-                text=f"  {label}",
+                text=label,
                 style="Sidebar.TButton",
+                canvas_bg=PALETTE["teal_dark"],
+                height=38,
+                radius=10,
                 command=lambda k=key: self.show_view(k),
             )
-            btn.pack(fill="x", pady=2, padx=8)
+            btn.pack(fill="x", pady=3, padx=10)
             self.nav_buttons[key] = btn
 
     def show_view(self, key):
@@ -189,12 +199,13 @@ class LibraryApp(tk.Tk):
         target.refresh()
 
     def set_status(self, message, level="info"):
+        text = f"Status: {message}"
         if level == "success":
-            self.status_bar.configure(text=message, bg=PALETTE["teal_hover"], fg=PALETTE["white"])
+            self.status_bar.configure(text=text, bg=PALETTE["teal_hover"], fg=PALETTE["white"])
         elif level == "error":
-            self.status_bar.configure(text=message, bg=PALETTE["danger"], fg=PALETTE["white"])
+            self.status_bar.configure(text=text, bg=PALETTE["danger"], fg=PALETTE["white"])
         else:
-            self.status_bar.configure(text=message, bg=PALETTE["teal_dark"], fg=PALETTE["yellow"])
+            self.status_bar.configure(text=text, bg=PALETTE["teal_dark"], fg=PALETTE["yellow"])
 
 
 def main():

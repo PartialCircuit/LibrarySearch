@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from ui.theme import FONT_BOLD, FONT_SMALL, FONT_TITLE, PALETTE, make_card
+from ui.theme import FONT_BOLD, FONT_SMALL, PALETTE, RoundedButton, make_card
 
 
 class AuthView(ttk.Frame):
@@ -38,8 +38,7 @@ class AuthView(ttk.Frame):
         center = ttk.Frame(self)
         center.pack(expand=True)
 
-        card_outer, card = make_card(center, accent_color=PALETTE["teal"])
-        card_outer.configure(width=420)
+        card_outer, card = make_card(center, title="Account Access", accent_color=PALETTE["teal"])
         card_outer.pack(padx=20, pady=24)
 
         self.first_user_banner = tk.Label(
@@ -58,9 +57,7 @@ class AuthView(ttk.Frame):
         self.notebook.pack(fill="both", expand=True)
 
         self.login_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=(6, 14))
-        self.login_tab.configure(borderwidth=0)
         self.register_tab = ttk.Frame(self.notebook, style="Card.TFrame", padding=(6, 14))
-        self.register_tab.configure(borderwidth=0)
 
         self.notebook.add(self.login_tab, text="Login")
         self.notebook.add(self.register_tab, text="Register")
@@ -69,40 +66,54 @@ class AuthView(ttk.Frame):
         self._build_register_tab()
 
     def _build_login_tab(self):
+        ttk.Label(
+            self.login_tab,
+            text="Sign in with your library username and password.",
+            style="CardMuted.TLabel",
+        ).pack(anchor="w", pady=(0, 10))
+
         ttk.Label(self.login_tab, text="Username", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
-        self.login_user = ttk.Entry(self.login_tab, width=36)
+        self.login_user = ttk.Entry(self.login_tab, width=38)
         self.login_user.pack(fill="x", pady=(4, 12))
 
         ttk.Label(self.login_tab, text="Password", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
-        self.login_pass = ttk.Entry(self.login_tab, show="*", width=36)
+        self.login_pass = ttk.Entry(self.login_tab, show="*", width=38)
         self.login_pass.pack(fill="x", pady=(4, 16))
         self.login_pass.bind("<Return>", lambda _e: self._handle_login())
 
-        ttk.Button(
+        RoundedButton(
             self.login_tab,
             text="Sign In",
             style="Primary.TButton",
+            canvas_bg=PALETTE["white"],
             command=self._handle_login,
         ).pack(fill="x")
 
     def _build_register_tab(self):
+        ttk.Label(
+            self.register_tab,
+            text="New self-registrations are created with Member access.",
+            style="CardMuted.TLabel",
+        ).pack(anchor="w", pady=(0, 10))
+
         ttk.Label(self.register_tab, text="Full Name", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
-        self.reg_name = ttk.Entry(self.register_tab, width=36)
+        self.reg_name = ttk.Entry(self.register_tab, width=38)
         self.reg_name.pack(fill="x", pady=(4, 10))
 
         ttk.Label(self.register_tab, text="Username", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
-        self.reg_user = ttk.Entry(self.register_tab, width=36)
+        self.reg_user = ttk.Entry(self.register_tab, width=38)
         self.reg_user.pack(fill="x", pady=(4, 10))
 
-        ttk.Label(self.register_tab, text="Password (min 4 chars)", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
-        self.reg_pass = ttk.Entry(self.register_tab, show="*", width=36)
+        ttk.Label(self.register_tab, text="Password (min 4 characters)", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
+        self.reg_pass = ttk.Entry(self.register_tab, show="*", width=38)
         self.reg_pass.pack(fill="x", pady=(4, 16))
         self.reg_pass.bind("<Return>", lambda _e: self._handle_register())
 
-        ttk.Button(
+        RoundedButton(
             self.register_tab,
             text="Create Account",
             style="Accent.TButton",
+            canvas_bg=PALETTE["white"],
             command=self._handle_register,
         ).pack(fill="x")
 

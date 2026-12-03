@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from ui.theme import FONT_BOLD, PALETTE, make_card, make_treeview
+from ui.theme import FONT_BOLD, PALETTE, RoundedButton, make_card, make_treeview
 
 
 class BookDialog(tk.Toplevel):
@@ -13,28 +13,27 @@ class BookDialog(tk.Toplevel):
         self.result = None
         self.book = book
         self.title(title_text)
-        self.configure(bg=PALETTE["white"])
+        self.configure(bg=PALETTE["bg"])
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
 
-        frame = ttk.Frame(self, style="Card.TFrame", padding=18)
-        frame.configure(borderwidth=0)
-        frame.pack(fill="both", expand=True)
+        card_outer, frame = make_card(self, title=title_text, accent_color=PALETTE["teal"])
+        card_outer.pack(fill="both", expand=True, padx=14, pady=14)
 
-        ttk.Label(frame, text="Book ID", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
+        ttk.Label(frame, text="Book ID (e.g., B001)", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
         self.id_entry = ttk.Entry(frame, width=38)
         self.id_entry.pack(fill="x", pady=(4, 10))
 
-        ttk.Label(frame, text="Title", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
+        ttk.Label(frame, text="Book Title", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
         self.title_entry = ttk.Entry(frame, width=38)
         self.title_entry.pack(fill="x", pady=(4, 10))
 
-        ttk.Label(frame, text="Author", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
+        ttk.Label(frame, text="Author Name", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
         self.author_entry = ttk.Entry(frame, width=38)
         self.author_entry.pack(fill="x", pady=(4, 10))
 
-        ttk.Label(frame, text="Category", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
+        ttk.Label(frame, text="Category / Genre", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
         self.category_entry = ttk.Entry(frame, width=38)
         self.category_entry.pack(fill="x", pady=(4, 16))
 
@@ -49,10 +48,13 @@ class BookDialog(tk.Toplevel):
             self.id_entry.focus_set()
 
         btns = ttk.Frame(frame, style="Card.TFrame")
-        btns.configure(borderwidth=0)
         btns.pack(fill="x")
-        ttk.Button(btns, text="Cancel", style="Secondary.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
-        ttk.Button(btns, text="Save Book", style="Primary.TButton", command=self._submit).pack(side="right")
+        RoundedButton(
+            btns, text="Cancel", style="Secondary.TButton", canvas_bg=PALETTE["white"], command=self.destroy
+        ).pack(side="right", padx=(8, 0))
+        RoundedButton(
+            btns, text="Save Book", style="Primary.TButton", canvas_bg=PALETTE["white"], command=self._submit
+        ).pack(side="right")
 
         self.bind("<Return>", lambda _e: self._submit())
         self.bind("<Escape>", lambda _e: self.destroy())
@@ -79,16 +81,15 @@ class MemberPickerDialog(tk.Toplevel):
         super().__init__(parent)
         self.selected_member_id = None
         self.title("Select Member")
-        self.configure(bg=PALETTE["white"])
+        self.configure(bg=PALETTE["bg"])
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
 
-        frame = ttk.Frame(self, style="Card.TFrame", padding=18)
-        frame.configure(borderwidth=0)
-        frame.pack(fill="both", expand=True)
+        card_outer, frame = make_card(self, title="Reserve Book for Member", accent_color=PALETTE["yellow"])
+        card_outer.pack(fill="both", expand=True, padx=14, pady=14)
 
-        ttk.Label(frame, text="Reserve Book for Member", style="Subheader.TLabel").pack(anchor="w", pady=(0, 8))
+        ttk.Label(frame, text="Choose Member:", style="Card.TLabel", font=FONT_BOLD).pack(anchor="w")
         self.member_map = {f"{m['user_id']} — {m['name']} (@{m['username']})": m["user_id"] for m in members}
         self.combo = ttk.Combobox(frame, values=list(self.member_map.keys()), state="readonly", width=40)
         self.combo.pack(fill="x", pady=(4, 16))
@@ -96,10 +97,13 @@ class MemberPickerDialog(tk.Toplevel):
             self.combo.current(0)
 
         btns = ttk.Frame(frame, style="Card.TFrame")
-        btns.configure(borderwidth=0)
         btns.pack(fill="x")
-        ttk.Button(btns, text="Cancel", style="Secondary.TButton", command=self.destroy).pack(side="right", padx=(8, 0))
-        ttk.Button(btns, text="Reserve", style="Accent.TButton", command=self._confirm).pack(side="right")
+        RoundedButton(
+            btns, text="Cancel", style="Secondary.TButton", canvas_bg=PALETTE["white"], command=self.destroy
+        ).pack(side="right", padx=(8, 0))
+        RoundedButton(
+            btns, text="Confirm Reservation", style="Accent.TButton", canvas_bg=PALETTE["white"], command=self._confirm
+        ).pack(side="right")
 
         self.update_idletasks()
         x = parent.winfo_rootx() + (parent.winfo_width() - self.winfo_width()) // 2
@@ -133,19 +137,18 @@ class CatalogView(ttk.Frame):
         self.count_label.pack(side="right", pady=6)
 
         # Search & Filter Card
-        filter_outer, filter_card = make_card(self, accent_color=PALETTE["teal"])
+        filter_outer, filter_card = make_card(self, title="Search & Filter Books", accent_color=PALETTE["teal"])
         filter_outer.pack(fill="x", pady=(0, 12))
 
         controls = ttk.Frame(filter_card, style="Card.TFrame")
-        controls.configure(borderwidth=0)
         controls.pack(fill="x")
 
-        ttk.Label(controls, text="Search:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
-        search_entry = ttk.Entry(controls, textvariable=self.search_var, width=30)
+        ttk.Label(controls, text="Search Query:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
+        search_entry = ttk.Entry(controls, textvariable=self.search_var, width=28)
         search_entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
         self.search_var.trace_add("write", lambda *_: self.refresh())
 
-        ttk.Label(controls, text="By:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
+        ttk.Label(controls, text="Search Field:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 6))
         field_box = ttk.Combobox(
             controls,
             textvariable=self.field_var,
@@ -158,45 +161,54 @@ class CatalogView(ttk.Frame):
 
         ttk.Checkbutton(
             controls,
-            text="Available only",
+            text="Available Only",
             variable=self.available_only_var,
             command=self.refresh,
         ).pack(side="left", padx=(0, 12))
 
-        ttk.Button(controls, text="Clear", style="Secondary.TButton", command=self._clear_filters).pack(side="left")
+        RoundedButton(
+            controls, text="Clear Filters", style="Secondary.TButton", canvas_bg=PALETTE["white"], command=self._clear_filters
+        ).pack(side="left")
 
         # Table Card
-        table_outer, table_card = make_card(self)
-        table_outer.pack(fill="both", expand=True, pady=(0, 12))
+        table_outer, table_card = make_card(self, title="Library Book Inventory", accent_color=PALETTE["yellow"])
+        table_outer.pack(fill="both", expand=True, pady=(0, 10))
+
+        self.table_hint = ttk.Label(
+            table_card,
+            text="Select a book row below to reserve, cancel a reservation, or manage inventory.",
+            style="CardMuted.TLabel",
+        )
+        self.table_hint.pack(anchor="w", pady=(0, 8))
 
         container, self.tree = make_treeview(
             table_card,
             columns=("book_id", "title", "author", "category", "status", "reserved_by"),
-            headings=("Book ID", "Title", "Author", "Category", "Status", "Reserved By"),
+            headings=("Book ID", "Title", "Author", "Category", "Availability", "Reserved By"),
             widths=(90, 240, 170, 140, 110, 110),
-            height=13,
+            height=12,
         )
         container.pack(fill="both", expand=True)
         self.tree.bind("<Double-1>", self._on_double_click)
 
         # Action Bar
         self.action_bar = ttk.Frame(self)
-        self.action_bar.pack(fill="x")
+        self.action_bar.pack(fill="x", pady=(2, 0))
 
-        self.reserve_btn = ttk.Button(
-            self.action_bar, text="Reserve Book", style="Accent.TButton", command=self._reserve_selected
+        self.reserve_btn = RoundedButton(
+            self.action_bar, text="Reserve Selected", style="Accent.TButton", canvas_bg=PALETTE["bg"], command=self._reserve_selected
         )
-        self.cancel_res_btn = ttk.Button(
-            self.action_bar, text="Cancel Reservation", style="Secondary.TButton", command=self._cancel_reservation
+        self.cancel_res_btn = RoundedButton(
+            self.action_bar, text="Cancel Reservation", style="Secondary.TButton", canvas_bg=PALETTE["bg"], command=self._cancel_reservation
         )
-        self.add_btn = ttk.Button(
-            self.action_bar, text="+ Add Book", style="Primary.TButton", command=self._add_book
+        self.add_btn = RoundedButton(
+            self.action_bar, text="+ Add Book", style="Primary.TButton", canvas_bg=PALETTE["bg"], command=self._add_book
         )
-        self.edit_btn = ttk.Button(
-            self.action_bar, text="Edit Book", style="Secondary.TButton", command=self._edit_selected
+        self.edit_btn = RoundedButton(
+            self.action_bar, text="Edit Book", style="Secondary.TButton", canvas_bg=PALETTE["bg"], command=self._edit_selected
         )
-        self.remove_btn = ttk.Button(
-            self.action_bar, text="Remove Book", style="Danger.TButton", command=self._remove_selected
+        self.remove_btn = RoundedButton(
+            self.action_bar, text="Remove Book", style="Danger.TButton", canvas_bg=PALETTE["bg"], command=self._remove_selected
         )
 
     def _clear_filters(self):
@@ -211,9 +223,16 @@ class CatalogView(ttk.Frame):
         self.reserve_btn.pack(side="left", padx=(0, 8))
         self.cancel_res_btn.pack(side="left", padx=(0, 8))
         if self.app.is_staff():
+            self.table_hint.configure(
+                text="Select a book row to reserve/manage, or double-click a row to edit its details."
+            )
             self.remove_btn.pack(side="right")
             self.edit_btn.pack(side="right", padx=(0, 8))
             self.add_btn.pack(side="right", padx=(0, 8))
+        else:
+            self.table_hint.configure(
+                text="Select a book row below to reserve it or cancel your existing reservation."
+            )
 
     def refresh(self):
         self._layout_actions()

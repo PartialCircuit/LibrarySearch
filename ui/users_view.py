@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from ui.theme import FONT_BOLD, PALETTE, make_card, make_treeview
+from ui.theme import FONT_BOLD, PALETTE, RoundedButton, make_card, make_treeview
 
 
 class UsersView(ttk.Frame):
@@ -19,15 +19,18 @@ class UsersView(ttk.Frame):
         self._build()
 
     def _build(self):
-        self.header_lbl = ttk.Label(self, text="Members & Accounts", style="Header.TLabel")
-        self.header_lbl.pack(anchor="w", pady=(0, 10))
+        header_row = ttk.Frame(self)
+        header_row.pack(fill="x", pady=(0, 10))
+        self.header_lbl = ttk.Label(header_row, text="Members & Accounts", style="Header.TLabel")
+        self.header_lbl.pack(side="left")
+        self.count_label = ttk.Label(header_row, text="", style="Muted.TLabel")
+        self.count_label.pack(side="right", pady=6)
 
         # Create Account Card
         create_outer, create_card = make_card(self, title="Register New Account", accent_color=PALETTE["teal"])
         create_outer.pack(fill="x", pady=(0, 12))
 
         form = ttk.Frame(create_card, style="Card.TFrame")
-        form.configure(borderwidth=0)
         form.pack(fill="x")
 
         ttk.Label(form, text="Full Name", style="Card.TLabel", font=FONT_BOLD).grid(row=0, column=0, sticky="w", padx=(0, 8))
@@ -36,19 +39,23 @@ class UsersView(ttk.Frame):
         ttk.Label(form, text="Username", style="Card.TLabel", font=FONT_BOLD).grid(row=0, column=1, sticky="w", padx=(0, 8))
         ttk.Entry(form, textvariable=self.username_var, width=18).grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=(4, 0))
 
-        ttk.Label(form, text="Password", style="Card.TLabel", font=FONT_BOLD).grid(row=0, column=2, sticky="w", padx=(0, 8))
-        ttk.Entry(form, textvariable=self.password_var, show="*", width=18).grid(row=1, column=2, sticky="ew", padx=(0, 10), pady=(4, 0))
+        ttk.Label(form, text="Password (min 4 chars)", style="Card.TLabel", font=FONT_BOLD).grid(
+            row=0, column=2, sticky="w", padx=(0, 8)
+        )
+        ttk.Entry(form, textvariable=self.password_var, show="*", width=18).grid(
+            row=1, column=2, sticky="ew", padx=(0, 10), pady=(4, 0)
+        )
 
-        self.role_label = ttk.Label(form, text="Role", style="Card.TLabel", font=FONT_BOLD)
+        self.role_label = ttk.Label(form, text="Account Role", style="Card.TLabel", font=FONT_BOLD)
         self.role_label.grid(row=0, column=3, sticky="w", padx=(0, 8))
         self.role_combo = ttk.Combobox(
             form, textvariable=self.role_var, values=["member", "librarian", "admin"], state="readonly", width=12
         )
         self.role_combo.grid(row=1, column=3, sticky="ew", padx=(0, 12), pady=(4, 0))
 
-        ttk.Button(form, text="Create Account", style="Primary.TButton", command=self._create_account).grid(
-            row=1, column=4, sticky="e", pady=(4, 0)
-        )
+        RoundedButton(
+            form, text="Create Account", style="Primary.TButton", canvas_bg=PALETTE["white"], command=self._create_account
+        ).grid(row=1, column=4, sticky="e", pady=(4, 0))
 
         for col in (0, 1, 2):
             form.grid_columnconfigure(col, weight=1)
@@ -58,10 +65,9 @@ class UsersView(ttk.Frame):
         dir_outer.pack(fill="both", expand=True)
 
         self.filter_bar = ttk.Frame(dir_card, style="Card.TFrame")
-        self.filter_bar.configure(borderwidth=0)
         self.filter_bar.pack(fill="x", pady=(0, 8))
 
-        ttk.Label(self.filter_bar, text="Filter Role:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 8))
+        ttk.Label(self.filter_bar, text="Filter by Role:", style="Card.TLabel", font=FONT_BOLD).pack(side="left", padx=(0, 8))
         for val, lbl in [("all", "All"), ("member", "Members"), ("librarian", "Librarians"), ("admin", "Admins")]:
             ttk.Radiobutton(
                 self.filter_bar, text=lbl, variable=self.filter_role_var, value=val, command=self.refresh
@@ -112,6 +118,8 @@ class UsersView(ttk.Frame):
                 values=(u["user_id"], u["name"], u["username"], u["role"].capitalize(), count),
                 tags=(tag,),
             )
+
+        self.count_label.configure(text=f"Showing {len(users)} account(s)")
 
     def _create_account(self):
         role = self.role_var.get() if self.app.current_user["role"] == "admin" else "member"
