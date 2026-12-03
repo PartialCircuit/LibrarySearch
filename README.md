@@ -85,7 +85,7 @@ A modular Python CLI application for managing library books, members, borrowing/
 - **Borrowing & Returning:** Check out available books to registered members, track active loans and full borrowing history, and return books back into stock.
 - **Deadlines & Late Fees:** Automatic 14-day due date calculation (`fees.py`) and `$2.00/day` overdue fee calculation upon return, plus an interactive fee calculator.
 - **Book Reservations:** Reserve books for members, enforce reservation holds at checkout, and cancel reservations.
-- **Activity Reports:** View library-wide inventory, user counts, active/overdue loan breakdowns, collected/accrued fees, category counts, and top borrowed books, with optional `.txt` export.
+- **Activity Reports:** View library-wide inventory, user counts, active/overdue loan breakdowns, collected/accrued fees, category counts, and top borrowed books.
 
 ## Project Structure
 
@@ -96,7 +96,7 @@ A modular Python CLI application for managing library books, members, borrowing/
 - `accounts.py` — `AccountManager` for user registration, role checks, and login.
 - `loans.py` — `LoanManager` for checkout, return, overdue tracking, and reservations.
 - `fees.py` — Due date generation and late fee calculation.
-- `reports.py` — Structured library activity reports and text export.
+- `reports.py` — Structured library activity reports.
 - `storage.py` — JSON load/save helpers.
 - `data/` — JSON data files (`books.json`, `users.json`, `loans.json`).
 

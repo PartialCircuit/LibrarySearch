@@ -2,7 +2,7 @@ from books import BookManager
 from fees import generate_due_date, calculate_late_fee
 from accounts import AccountManager
 from loans import LoanManager
-from reports import generate_activity_report, format_activity_report, export_activity_report
+from reports import generate_activity_report, format_activity_report
 
 books = BookManager()
 accounts = AccountManager()
@@ -180,10 +180,6 @@ def activity_report(user):
     report = generate_activity_report(books, accounts, loans)
     text = format_activity_report(report, loans)
     print("\n" + text)
-    save_choice = input("\nExport report to text file? (y/N): ").strip().lower()
-    if save_choice == "y":
-        path = export_activity_report(text)
-        print(f"Report saved to {path}")
 
 
 def create_account(user):
@@ -194,7 +190,41 @@ def create_account(user):
 
 def list_users(user):
     for u in accounts.get_all_users():
-        print(f"  {u['user_id']}  {u['name']} ({u['role']})")
+        print(f"  {u['user_id']}  {u['name']} (@{u['username']}, {u['role']})")
+
+
+def update_user_account(user):
+    list_users(user)
+    target_id = ask("Enter User ID to update: ").strip().upper()
+    existing = accounts.get_user(target_id)
+    if not existing:
+        print("User ID not found.")
+        return
+    print("Leave blank to keep current value.")
+    new_name = ask(f"New Name ({existing['name']}): ").strip() or None
+    new_username = ask(f"New Username ({existing['username']}): ").strip() or None
+    new_role = ask(f"New Role ({existing['role']}): ").strip().lower() or None
+    new_password = ask("New Password (leave blank to keep current): ")
+    updated = accounts.update_user(
+        target_id,
+        name=new_name,
+        username=new_username,
+        role=new_role,
+        password=new_password or None,
+        by=user,
+    )
+    print(f"Updated {updated['user_id']} ({updated['username']}, {updated['role']}).")
+
+
+def delete_user_account(user):
+    list_users(user)
+    target_id = ask("Enter User ID to delete: ").strip().upper()
+    if loans.active_loans(target_id):
+        raise ValueError("Cannot delete a user who has active borrowed books.")
+    deleted = accounts.delete_user(target_id, by=user)
+    for b in books.get_reserved_books(deleted["user_id"]):
+        loans.cancel_reservation(b.book_id)
+    print(f"Deleted account {deleted['user_id']} ({deleted['username']}).")
 
 
 # (menu text, roles allowed, function)
@@ -220,6 +250,8 @@ MENU = [
     ("View Library Activity Report", STAFF, activity_report),
     ("Create Account (any role)", {"admin"}, create_account),
     ("List All Users", {"admin"}, list_users),
+    ("Update User / Reset Password", {"admin"}, update_user_account),
+    ("Delete User Account", {"admin"}, delete_user_account),
 ]
 
 

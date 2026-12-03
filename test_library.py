@@ -8,7 +8,7 @@ from accounts import AccountManager
 from books import BookManager
 from fees import calculate_late_fee, generate_due_date
 from loans import LoanManager
-from reports import export_activity_report, format_activity_report, generate_activity_report
+from reports import format_activity_report, generate_activity_report
 
 
 class TestLibrarySystem(unittest.TestCase):
@@ -126,9 +126,39 @@ class TestLibrarySystem(unittest.TestCase):
         self.assertIn("Library Activity Report", formatted)
         self.assertIn("Clean Code", formatted)
 
-        out_path = os.path.join(self.tmp.name, "report.txt")
-        export_activity_report(formatted, out_path)
-        self.assertTrue(os.path.exists(out_path))
+    def test_admin_account_management(self):
+        # Non-admin cannot update or delete
+        with self.assertRaises(ValueError):
+            self.accounts.update_user(self.member1["user_id"], name="Hack", by=self.librarian)
+        with self.assertRaises(ValueError):
+            self.accounts.delete_user(self.member1["user_id"], by=self.librarian)
+
+        # Admin cannot demote or delete self when sole admin
+        with self.assertRaises(ValueError):
+            self.accounts.update_user(self.admin["user_id"], role="member", by=self.admin)
+        with self.assertRaises(ValueError):
+            self.accounts.delete_user(self.admin["user_id"], by=self.admin)
+
+        # Admin updates member name, role, and password
+        updated = self.accounts.update_user(
+            self.member2["user_id"],
+            name="Bob Updated",
+            username="bob2",
+            role="librarian",
+            password="newpass",
+            by=self.admin,
+        )
+        self.assertEqual(updated["name"], "Bob Updated")
+        self.assertEqual(updated["role"], "librarian")
+        self.assertIsNotNone(self.accounts.login("bob2", "newpass"))
+
+        # Admin deletes member1 and next registered user gets a fresh unique ID (U005)
+        deleted = self.accounts.delete_user(self.member1["user_id"], by=self.admin)
+        self.assertEqual(deleted["user_id"], self.member1["user_id"])
+        self.assertIsNone(self.accounts.get_user(self.member1["user_id"]))
+
+        charlie = self.accounts.register("Charlie", "charlie", "pass123")
+        self.assertEqual(charlie["user_id"], "U005")
 
 
 if __name__ == "__main__":

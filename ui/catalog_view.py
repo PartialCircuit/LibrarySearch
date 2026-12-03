@@ -170,9 +170,13 @@ class CatalogView(ttk.Frame):
             controls, text="Clear Filters", style="Secondary.TButton", canvas_bg=PALETTE["white"], command=self._clear_filters
         ).pack(side="left")
 
+        # Action Bar (packed side="bottom" before table so buttons stay visible on smaller screens)
+        self.action_bar = ttk.Frame(self)
+        self.action_bar.pack(fill="x", side="bottom", pady=(6, 0))
+
         # Table Card
         table_outer, table_card = make_card(self, title="Library Book Inventory", accent_color=PALETTE["yellow"])
-        table_outer.pack(fill="both", expand=True, pady=(0, 10))
+        table_outer.pack(fill="both", expand=True, pady=(0, 6))
 
         self.table_hint = ttk.Label(
             table_card,
@@ -186,14 +190,10 @@ class CatalogView(ttk.Frame):
             columns=("book_id", "title", "author", "category", "status", "reserved_by"),
             headings=("Book ID", "Title", "Author", "Category", "Availability", "Reserved By"),
             widths=(90, 240, 170, 140, 110, 110),
-            height=12,
+            height=11,
         )
         container.pack(fill="both", expand=True)
         self.tree.bind("<Double-1>", self._on_double_click)
-
-        # Action Bar
-        self.action_bar = ttk.Frame(self)
-        self.action_bar.pack(fill="x", pady=(2, 0))
 
         self.reserve_btn = RoundedButton(
             self.action_bar, text="Reserve Selected", style="Accent.TButton", canvas_bg=PALETTE["bg"], command=self._reserve_selected
@@ -201,6 +201,7 @@ class CatalogView(ttk.Frame):
         self.cancel_res_btn = RoundedButton(
             self.action_bar, text="Cancel Reservation", style="Secondary.TButton", canvas_bg=PALETTE["bg"], command=self._cancel_reservation
         )
+        self.mgmt_label = ttk.Label(self.action_bar, text="Book Management:", style="Muted.TLabel", font=FONT_BOLD)
         self.add_btn = RoundedButton(
             self.action_bar, text="+ Add Book", style="Primary.TButton", canvas_bg=PALETTE["bg"], command=self._add_book
         )
@@ -221,6 +222,12 @@ class CatalogView(ttk.Frame):
         for widget in self.action_bar.winfo_children():
             widget.pack_forget()
         self.reserve_btn.pack(side="left", padx=(0, 8))
+        if self.app.current_user is None:
+            self.table_hint.configure(
+                text="Browse & search our collection as a Visitor. Sign in or register to reserve or borrow books."
+            )
+            return
+
         self.cancel_res_btn.pack(side="left", padx=(0, 8))
         if self.app.is_staff():
             self.table_hint.configure(
@@ -229,6 +236,7 @@ class CatalogView(ttk.Frame):
             self.remove_btn.pack(side="right")
             self.edit_btn.pack(side="right", padx=(0, 8))
             self.add_btn.pack(side="right", padx=(0, 8))
+            self.mgmt_label.pack(side="right", padx=(0, 8), pady=6)
         else:
             self.table_hint.configure(
                 text="Select a book row below to reserve it or cancel your existing reservation."
@@ -245,9 +253,20 @@ class CatalogView(ttk.Frame):
         for row in self.tree.get_children():
             self.tree.delete(row)
 
+        user = self.app.current_user
         for idx, b in enumerate(books):
             status = "Available" if b.available else "Borrowed"
-            reserved_text = b.reserved_by or "-"
+            if not b.reserved_by:
+                reserved_text = "-"
+            elif user is None:
+                reserved_text = "Reserved"
+            elif self.app.is_staff():
+                reserved_text = b.reserved_by
+            elif b.reserved_by == user["user_id"]:
+                reserved_text = "You"
+            else:
+                reserved_text = "Another Member"
+
             tag = "reserved" if b.reserved_by else ("even" if idx % 2 == 0 else "odd")
             self.tree.insert(
                 "",
@@ -321,10 +340,17 @@ class CatalogView(ttk.Frame):
         self.refresh()
 
     def _reserve_selected(self):
+        user = self.app.current_user
+        if not user:
+            if messagebox.askyesno(
+                "Sign In Required",
+                "Please sign in or register as a member to reserve books.\n\nOpen Sign In / Register now?",
+            ):
+                self.app.show_auth()
+            return
         book_id = self._selected_book_id()
         if not book_id:
             return
-        user = self.app.current_user
         if user["role"] == "member":
             member_id = user["user_id"]
         else:

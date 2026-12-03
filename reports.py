@@ -1,5 +1,4 @@
 """Reports: summarize library inventory, membership, loans, overdue items, and fees."""
-import os
 from collections import Counter
 from datetime import datetime
 
@@ -99,16 +98,3 @@ def format_activity_report(report, loan_manager=None):
             lines.append(f"  {desc} | {item['days_overdue']} day(s) overdue (${item['accrued_fee']:.2f})")
 
     return "\n".join(lines)
-
-
-def export_activity_report(report_text, filepath=None):
-    """Save a formatted activity report to disk and return its path."""
-    if filepath is None:
-        stamp = datetime.now().strftime("%Y-%m-%d")
-        filepath = os.path.join("data", f"report_{stamp}.txt")
-    parent = os.path.dirname(filepath)
-    if parent:
-        os.makedirs(parent, exist_ok=True)
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(report_text + "\n")
-    return filepath

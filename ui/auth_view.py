@@ -65,6 +65,16 @@ class AuthView(ttk.Frame):
         self._build_login_tab()
         self._build_register_tab()
 
+        footer = ttk.Frame(card, style="Card.TFrame")
+        footer.pack(fill="x", pady=(14, 0))
+        RoundedButton(
+            footer,
+            text="← Back to Catalog (Visitor View)",
+            style="Secondary.TButton",
+            canvas_bg=PALETTE["white"],
+            command=self.app.enter_visitor_mode,
+        ).pack(fill="x")
+
     def _build_login_tab(self):
         ttk.Label(
             self.login_tab,

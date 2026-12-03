@@ -238,8 +238,12 @@ class RoundedBadge(tk.Canvas):
         self.bind("<Configure>", lambda _e: self._redraw())
         self._redraw()
 
-    def set_text(self, text):
+    def set_text(self, text, bg_color=None, fg_color=None):
         self._text = text
+        if bg_color is not None:
+            self._bg_color = bg_color
+        if fg_color is not None:
+            self._fg_color = fg_color
         fnt = tkfont.Font(font=self._font)
         super().configure(width=max(50, fnt.measure(text) + self._padx * 2))
         self._redraw()

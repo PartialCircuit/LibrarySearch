@@ -1,9 +1,9 @@
 """Library activity reports, KPI cards, and deadline/late-fee calculator."""
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, messagebox
 
 from fees import calculate_late_fee, generate_due_date
-from reports import export_activity_report, format_activity_report, generate_activity_report
+from reports import generate_activity_report
 from ui.theme import FONT_BOLD, FONT_KPI, FONT_SMALL, PALETTE, RoundedButton, make_card, make_treeview
 
 
@@ -16,7 +16,6 @@ class ReportsView(ttk.Frame):
         self.borrow_date_var = tk.StringVar()
         self.return_date_var = tk.StringVar()
         self.calc_result_var = tk.StringVar(value="Enter dates in YYYY-MM-DD format (or leave blank to use today).")
-        self._latest_report_text = ""
         self._build()
 
     def _build(self):
@@ -24,11 +23,8 @@ class ReportsView(ttk.Frame):
         top.pack(fill="x", pady=(0, 10))
         ttk.Label(top, text="Activity Reports & Fee Calculator", style="Header.TLabel").pack(side="left")
         RoundedButton(
-            top, text="Export Report (.txt)", style="Accent.TButton", canvas_bg=PALETTE["bg"], command=self._export
-        ).pack(side="right")
-        RoundedButton(
             top, text="Refresh Data", style="Secondary.TButton", canvas_bg=PALETTE["bg"], command=self.refresh
-        ).pack(side="right", padx=(0, 8))
+        ).pack(side="right")
 
         # KPI Cards Row
         kpi_row = ttk.Frame(self)
@@ -106,7 +102,6 @@ class ReportsView(ttk.Frame):
 
     def refresh(self):
         report = generate_activity_report(self.app.books, self.app.accounts, self.app.loans)
-        self._latest_report_text = format_activity_report(report, self.app.loans)
 
         b = report["books"]
         u = report["users"]
@@ -152,17 +147,3 @@ class ReportsView(ttk.Frame):
             messagebox.showerror("Invalid Date", "Please use YYYY-MM-DD format (or leave blank for today).")
             return
         self.calc_result_var.set(f"Calculated Due Date: {due}   |   Late Return Fee: ${fee:.2f}")
-
-    def _export(self):
-        self.refresh()
-        filepath = filedialog.asksaveasfilename(
-            title="Export Library Activity Report",
-            defaultextension=".txt",
-            initialfile="library_report.txt",
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
-        )
-        if not filepath:
-            return
-        saved = export_activity_report(self._latest_report_text, filepath)
-        self.app.set_status(f"Exported activity report to {saved}.", "success")
-        messagebox.showinfo("Report Exported", f"Activity report saved to:\n{saved}")

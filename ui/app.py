@@ -37,7 +37,7 @@ class LibraryApp(tk.Tk):
         self.shell_frame = ttk.Frame(self.root_container)
 
         self._build_shell()
-        self.show_auth()
+        self.enter_visitor_mode()
 
     def _build_shell(self):
         # Top white header bar with teal bottom border
@@ -65,20 +65,21 @@ class LibraryApp(tk.Tk):
             radius=11,
         ).pack(side="left")
 
-        RoundedButton(
+        self.auth_action_btn = RoundedButton(
             topbar,
-            text="Logout",
-            style="Secondary.TButton",
+            text="Sign In / Register",
+            style="Accent.TButton",
             canvas_bg=PALETTE["white"],
             height=32,
-            command=self.logout,
-        ).pack(side="right", padx=16, pady=12)
+            command=self.show_auth,
+        )
+        self.auth_action_btn.pack(side="right", padx=16, pady=12)
 
         self.user_badge = RoundedBadge(
             topbar,
-            text="Signed In",
-            bg_color=PALETTE["teal_soft"],
-            fg_color=PALETTE["teal_dark"],
+            text="Visitor (Browsing)",
+            bg_color=PALETTE["yellow_soft"],
+            fg_color=PALETTE["yellow_text"],
             canvas_bg=PALETTE["white"],
             font=FONT_BOLD,
             height=30,
@@ -138,6 +139,20 @@ class LibraryApp(tk.Tk):
     def is_staff(self):
         return bool(self.current_user and self.current_user["role"] in {"admin", "librarian"})
 
+    def enter_visitor_mode(self):
+        self.current_user = None
+        self.auth_view.pack_forget()
+        self.shell_frame.pack(fill="both", expand=True)
+
+        self.user_badge.set_text("Visitor (Read-Only)", bg_color=PALETTE["yellow_soft"], fg_color=PALETTE["yellow_text"])
+        self.auth_action_btn.configure(text="Sign In / Register", style="Accent.TButton", command=self.show_auth)
+        self._build_sidebar_menu()
+        self.show_view("catalog")
+        if not self.accounts.get_all_users():
+            self.set_status("Browsing as Visitor. No accounts yet — click Sign In / Register to create the first Admin.", "info")
+        else:
+            self.set_status("Browsing as Visitor. Sign in or register to borrow or reserve books.", "info")
+
     def show_auth(self):
         self.shell_frame.pack_forget()
         self.auth_view.pack(fill="both", expand=True)
@@ -148,22 +163,53 @@ class LibraryApp(tk.Tk):
         self.auth_view.pack_forget()
         self.shell_frame.pack(fill="both", expand=True)
 
-        self.user_badge.set_text(f"User: {user['name']} ({user['role'].upper()})")
+        self.user_badge.set_text(
+            f"User: {user['name']} ({user['role'].upper()})",
+            bg_color=PALETTE["teal_soft"],
+            fg_color=PALETTE["teal_dark"],
+        )
+        self.auth_action_btn.configure(text="Logout", style="Secondary.TButton", command=self.logout)
         self._build_sidebar_menu()
         self.show_view("catalog")
         self.set_status(f"Signed in as {user['name']} ({user['role']}).", "info")
 
     def logout(self):
-        self.current_user = None
-        self.show_auth()
+        self.enter_visitor_mode()
+        self.set_status("Signed out. Now browsing as Visitor.", "info")
 
     def _build_sidebar_menu(self):
         for child in self.nav_buttons_frame.winfo_children():
             child.destroy()
         self.nav_buttons.clear()
 
+        if self.current_user is None:
+            btn_catalog = RoundedButton(
+                self.nav_buttons_frame,
+                text="Catalog & Search",
+                style="ActiveSidebar.TButton",
+                canvas_bg=PALETTE["teal_dark"],
+                height=38,
+                radius=10,
+                command=lambda: self.show_view("catalog"),
+            )
+            btn_catalog.pack(fill="x", pady=3, padx=10)
+            self.nav_buttons["catalog"] = btn_catalog
+
+            btn_auth = RoundedButton(
+                self.nav_buttons_frame,
+                text="Sign In / Register",
+                style="Sidebar.TButton",
+                canvas_bg=PALETTE["teal_dark"],
+                height=38,
+                radius=10,
+                command=self.show_auth,
+            )
+            btn_auth.pack(fill="x", pady=3, padx=10)
+            return
+
         role = self.current_user["role"]
-        items = [("catalog", "Catalog & Search", {"admin", "librarian", "member"})]
+        catalog_label = "Catalog & Book Mgmt" if role in {"admin", "librarian"} else "Catalog & Search"
+        items = [("catalog", catalog_label, {"admin", "librarian", "member"})]
         if role == "member":
             items.append(("my_loans", "My Loans & Reservations", {"member"}))
         if role in {"admin", "librarian"}:
